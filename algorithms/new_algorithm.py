@@ -2,8 +2,37 @@
 
 import heapq
 from itertools import count
+from math import ceil, log2
 
 INF = float("inf")
+
+
+def new_algorithm(graph, start):
+    """Return shortest distances from start in a directed adjacency mapping.
+
+    Each adjacency entry contains (neighbor, weight) pairs with finite,
+    nonnegative weights. Include unreachable vertices with distance infinity.
+    """
+    indices = {vertex: index for index, vertex in enumerate(graph)}
+    indexed_graph = {}
+    for vertex, edges in graph.items():
+        indexed_edges = []
+        for neighbor, weight in edges:
+            if not 0 <= weight < INF:
+                raise ValueError("Edge weights must be finite and nonnegative")
+            neighbor_index = indices.setdefault(neighbor, len(indices))
+            indexed_edges.append((neighbor_index, weight))
+        indexed_graph[indices[vertex]] = indexed_edges
+    source = indices[start]
+    for index in indices.values():
+        indexed_graph.setdefault(index, [])
+
+    log_size = log2(len(indices))
+    k = max(1, int(log_size ** (1 / 3)))
+    t = max(1, int(log_size ** (2 / 3)))
+    search = _Search(indexed_graph, source, k)
+    search.bmssp(ceil(log_size / t), (INF, 0, 0), {source}, t)
+    return {vertex: search.dist[index][0] for vertex, index in indices.items()}
 
 
 def base_case(graph, dist, parent, B, S, k, *, relax=None):
