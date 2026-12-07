@@ -107,3 +107,78 @@ class _Search:
             elif vertex in seeds and sizes[vertex] >= self.k:
                 pivots.add(vertex)
         return pivots, visited
+
+    def bmssp(self, level, bound, seeds, t):
+        """Return the exclusive bound reached and the completed vertices."""
+        if level == 0:
+            return base_case(
+                self.graph, self.dist, self.parent, bound, seeds, self.k,
+                relax=self.relax,
+            )
+
+        pivots, visited = self.find_pivots(bound, seeds)
+        batch_size = 1 << ((level - 1) * t)
+        workload_limit = self.k << (level * t)
+        frontier = _Frontier()
+        for vertex in pivots:
+            frontier.insert(self.dist[vertex])
+
+        completed = set()
+        reached = bound
+        while frontier and len(completed) < workload_limit:
+            batch_bound, batch = frontier.pull(batch_size, bound)
+            reached, settled = self.bmssp(level - 1, batch_bound, batch, t)
+            completed.update(settled)
+
+            for vertex in settled:
+                for neighbor, weight in self.graph[vertex]:
+                    if self.relax(vertex, neighbor, weight, (INF, 0, 0)):
+                        if reached <= self.dist[neighbor] < bound:
+                            frontier.insert(self.dist[neighbor])
+            for vertex in batch:
+                if reached <= self.dist[vertex] < batch_bound:
+                    frontier.insert(self.dist[vertex])
+
+        if not frontier:
+            reached = bound
+        completed.update(vertex for vertex in visited if self.dist[vertex] < reached)
+        return reached, completed
+
+
+class _Frontier:
+    """Heap implementation of BMSSP's frontier, including batch reinsertion.
+
+    This preserves the paper's partitioning semantics. Heap operations cost
+    logarithmic time in the frontier size.
+    """
+
+    def __init__(self):
+        self.heap = []
+        self.labels = {}
+
+    def __bool__(self):
+        return bool(self.labels)
+
+    def insert(self, label):
+        vertex = label[-1]
+        if vertex not in self.labels or label < self.labels[vertex]:
+            self.labels[vertex] = label
+            heapq.heappush(self.heap, label)
+
+    def _minimum(self):
+        while self.heap:
+            label = self.heap[0]
+            if self.labels.get(label[-1]) == label:
+                return label
+            heapq.heappop(self.heap)
+        return None
+
+    def pull(self, size, bound):
+        batch = set()
+        while self and len(batch) < size:
+            label = self._minimum()
+            heapq.heappop(self.heap)
+            vertex = label[-1]
+            del self.labels[vertex]
+            batch.add(vertex)
+        return (self._minimum() if self else bound), batch
