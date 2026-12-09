@@ -1,5 +1,6 @@
 from algorithms.dijkstra import dijkstra
 import argparse
+import time
 
 graph = {
     0: [(1, 2.0), (2, 5.0)],
@@ -8,24 +9,54 @@ graph = {
 }  # Дефолтний граф, для перевірки на даний момент
 
 # Ввід команди в консоль
-args_list = ["dijkstra", "new"]
+args_list = ["dijkstra", "new", "bellman_ford", "all"]
 
-command_input = argparse.ArgumentParser(
-    description="Найкоротші шляхи в розрідженому графі"
-)
-command_input.add_argument("--start", type=int, default=0, help="стартова вершина")
 
-command_input.add_argument(
-    "--algo", choices=args_list, default="dijkstra", help="який алгоритм запускати"
-)
+def main():
+    # Список аргументів
+    command_input = argparse.ArgumentParser(
+        description="Найкоротші шляхи в розрідженому графі"
+    )
+    command_input.add_argument("--start", type=int, default=0, help="стартова вершина")
 
-args = command_input.parse_args()
+    command_input.add_argument(
+        "--algo", choices=args_list, default="dijkstra", help="який алгоритм запускати"
+    )
+    command_input.add_argument(
+        "--n", type=int, default=None, help="кількість вершин випадкового графа"
+    )
+    command_input.add_argument(
+        "--density",
+        type=int,
+        default=5,
+        choices=[5, 10, 100],
+        help="щільність, m = density*n",
+    )
+    command_input.add_argument(
+        "--seed", type=int, default=None, help="зерно генератора, щоб граф повторювався"
+    )
+    command_input.add_argument(
+        "--target",
+        type=int,
+        default=None,
+        help="кінцева вершина, показати лише відстань до неї",
+    )
 
-if args.algo == "dijkstra":
-    dist = dijkstra(graph, args.start)
-else:
-    # Тут має бути новий алгоритм
-    print("Новий алгоритм поки відсутній")
-    exit()
+    args = command_input.parse_args()
 
-print(dist)
+    start_time = time.perf_counter()
+    if args.algo == "dijkstra":
+        dist = dijkstra(graph, args.start)
+    else:
+        # Тут має бути новий алгоритм
+        print("Новий алгоритм поки відсутній")
+        exit()
+
+    measured = time.perf_counter() - start_time
+
+    print(dist)
+    print(f"Час: {measured} c")
+
+
+if __name__ == "__main__":
+    main()
