@@ -6,14 +6,12 @@ def dijkstra(
     start: int,
 ) -> dict[int, int | float]:
     """Return shortest distances from start in a graph with non-negative weights."""
-    dist = {vertex: float("inf") for vertex in graph}
-
-    for edges in graph.values():
-        for neighbor, _ in edges:
-            dist.setdefault(neighbor, float("inf"))
+    dist = {}
+    for vertex in graph:
+        dist[vertex] = float('inf')
 
     if start not in dist:
-        raise ValueError(f"Start vertex {start} is not in the graph")
+        raise ValueError(f'Start vertex {start} is not in the graph')
 
     dist[start] = 0
     heap = [(0, start)]
@@ -24,7 +22,7 @@ def dijkstra(
         if distance > dist[vertex]:
             continue
 
-        for neighbor, weight in graph.get(vertex, []):
+        for neighbor, weight in graph[vertex]:
             new_distance = distance + weight
 
             if new_distance < dist[neighbor]:
