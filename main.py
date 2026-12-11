@@ -1,4 +1,5 @@
 from algorithms.dijkstra import dijkstra
+from algorithms.bellman_ford import ford
 import argparse
 import time
 
@@ -43,14 +44,32 @@ def main():
     )
 
     args = command_input.parse_args()
+    if args.algo == "all":
+        times = {}
+        # Дейкстра time
+        t = time.perf_counter()
+        dijkstra(graph, args.start)
+        times["dijkstra"] = time.perf_counter() - t
 
+        # Форд
+        t = time.perf_counter()
+        ford(graph, args.start)
+        times["bellman_ford"] = time.perf_counter() - t
+
+        # Duan
+        # results
+        for name in times:
+            print(f"Алгоритм: {name},\nЧас:{times[name]}\n---")
+        return
     start_time = time.perf_counter()
     if args.algo == "dijkstra":
         dist = dijkstra(graph, args.start)
+    elif args.algo == "bellman_ford":
+        dist = ford(graph, args.start)
     else:
         # Тут має бути новий алгоритм
         print("Новий алгоритм поки відсутній")
-        exit()
+        return
 
     measured = time.perf_counter() - start_time
 
