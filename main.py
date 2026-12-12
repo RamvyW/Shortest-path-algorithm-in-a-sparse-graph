@@ -1,5 +1,6 @@
 from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
+from algorithms.path import get_path
 import argparse
 import time
 
@@ -49,37 +50,43 @@ def main():
         # Дейкстра time
         t = time.perf_counter()
         dijkstra(graph, args.start)
-        times["dijkstra"] = time.perf_counter() - t
+        times["dijkstra"] = (time.perf_counter() - t) * 1000
 
         # Форд
         t = time.perf_counter()
         ford(graph, args.start)
-        times["bellman_ford"] = time.perf_counter() - t
+        times["bellman_ford"] = (time.perf_counter() - t) * 1000
 
         # Duan
         # results
         for name in times:
-            print(f"Алгоритм: {name},\nЧас:{times[name]}\n---")
+            print(f"{name}: {times[name]:.4f} мс")
         return
     start_time = time.perf_counter()
     if args.algo == "dijkstra":
-        dist = dijkstra(graph, args.start)
+        dist, parent = dijkstra(graph, args.start)
     elif args.algo == "bellman_ford":
-        dist = ford(graph, args.start)
+        dist, parent = ford(graph, args.start)
     else:
         # Тут має бути новий алгоритм
         print("Новий алгоритм поки відсутній")
         return
 
     measured = time.perf_counter() - start_time
+    ms = measured * 1000
     if args.target is None:
         print(dist)
     elif args.target not in dist:
         print(f"Вершини {args.target} немає в графі")
     else:
-        print(f"Відстань від {args.start} до {args.target}: {dist[args.target]}")
+        path = get_path(parent, args.start, args.target)
+        if path is None:
+            print(f"Шляху від {args.start} до {args.target} немає")
+        else:
+            print(f"Відстань від {args.start} до {args.target}: {dist[args.target]}")
+            print(f"Пройдений шлях: {path}")
 
-    print(f"Час: {measured} c")
+    print(f"Час: {ms:.4f} мс")
 
 
 if __name__ == "__main__":
