@@ -72,8 +72,13 @@ def main():
         return
 
     measured = time.perf_counter() - start_time
+    if args.target is None:
+        print(dist)
+    elif args.target not in dist:
+        print(f"Вершини {args.target} немає в графі")
+    else:
+        print(f"Відстань від {args.start} до {args.target}: {dist[args.target]}")
 
-    print(dist)
     print(f"Час: {measured} c")
 
 
