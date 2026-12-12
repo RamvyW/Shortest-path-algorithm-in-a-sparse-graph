@@ -1,10 +1,11 @@
 from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
 from algorithms.path import get_path
+from benchmark import make_graph
 import argparse
 import time
 
-graph = {
+default_graph = {
     0: [(1, 2.0), (2, 5.0)],
     1: [(2, 1.0)],
     2: [],
@@ -45,6 +46,14 @@ def main():
     )
 
     args = command_input.parse_args()
+    if args.n is not None:
+        graph = make_graph(args.n, args.density, args.seed)
+    else:
+        graph = default_graph
+
+    if args.start not in graph:
+        print(f"Вершини {args.start} немає в графі")
+        return
     if args.algo == "all":
         times = {}
         # Дейкстра time
@@ -74,7 +83,15 @@ def main():
 
     measured = time.perf_counter() - start_time
     ms = measured * 1000
-    if args.target is None:
+    if args.target is None and len(graph) > 20:
+        reachable = 0
+        for v in dist:
+            if dist[v] != float("inf"):
+                reachable += 1
+        print(
+            f"Досяжно {reachable} з {len(graph)} вершин. Вкажіть --target, щоб побачити шлях"
+        )
+    elif args.target is None:
         print(dist)
     elif args.target not in dist:
         print(f"Вершини {args.target} немає в графі")
@@ -83,7 +100,9 @@ def main():
         if path is None:
             print(f"Шляху від {args.start} до {args.target} немає")
         else:
-            print(f"Відстань від {args.start} до {args.target}: {dist[args.target]}")
+            print(
+                f"Відстань від {args.start} до {args.target}: {dist[args.target]:.2f}"
+            )
             print(f"Пройдений шлях: {path}")
 
     print(f"Час: {ms:.4f} мс")
