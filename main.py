@@ -1,6 +1,7 @@
 from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
 from algorithms.path import get_path
+from algorithms.new_algorithm import new_algorithm
 from benchmark import make_graph
 import argparse
 import time
@@ -67,17 +68,21 @@ def main():
         times["bellman_ford"] = (time.perf_counter() - t) * 1000
 
         # Duan
-        # results
+        t = time.perf_counter()
+        new_algorithm(graph, args.start)
+        times["new"] = (time.perf_counter() - t) * 1000
+
         for name in times:
             print(f"{name}: {times[name]:.4f} мс")
         return
+
     start_time = time.perf_counter()
     if args.algo == "dijkstra":
         dist, parent = dijkstra(graph, args.start)
     elif args.algo == "bellman_ford":
         dist, parent = ford(graph, args.start)
     else:
-        # Тут має бути новий алгоритм
+        dist, parent = new_algorithm(graph, args.start)
         print("Новий алгоритм поки відсутній")
         return
 
