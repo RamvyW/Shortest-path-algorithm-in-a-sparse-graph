@@ -11,7 +11,12 @@ import argparse
 import csv
 import random
 import statistics
+import os
 import time
+
+import matplotlib
+matplotlib.use('Agg')            # малюємо у файл, вікно не відкриваємо
+import matplotlib.pyplot as plt
 
 from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
@@ -86,6 +91,83 @@ def make_graph(n: int, density: int, seed=None):
     return fallback_generate_graph(n, density, seed)
 
 
+# у кожного алгоритму свій колір, маркер і стиль лінії на всіх графіках;
+# пунктир і точки дозволяють бачити лінію, навіть коли вона лежить поверх іншої
+ALG_STYLE = {
+    'dijkstra': ('#257de0', 'o', '-', 'Дейкстра'),
+    'bellman_ford': ('#f47230', 's', '--', 'Беллман–Форд'),
+    'new': ('#00b894', '^', ':', 'Новий (Duan, 2025)'),
+}
+# щільності впорядковані, тому відтінки одного кольору від світлого до темного
+DENSITY_COLORS = {5: '#6aabf1', 10: '#257de0', 100: '#0f4a96'}
+DENSITY_MARKERS = {5: 'o', 10: 's', 100: '^'}
+
+
+def setup_axes(ax, title):
+    '''спільне оформлення: логарифмічні осі, підписи, світла сітка'''
+    ax.set_xscale('log')
+    ax.set_yscale('log')
+    ax.set_xlabel('кількість вершин n')
+    ax.set_ylabel('час, с (медіана)')
+    ax.set_title(title)
+    ax.grid(True, which='major', color='#e5e5e5', linewidth=0.8)
+    for side in ('top', 'right'):
+        ax.spines[side].set_visible(False)
+
+
+def draw_line(ax, xs, ys, color, marker, linestyle, label):
+    '''лінія з маркерами і назвою біля останньої точки'''
+    ax.plot(xs, ys, color=color, marker=marker, markersize=7, linestyle=linestyle,
+            linewidth=2, label=label)
+    ax.annotate(label, (xs[-1], ys[-1]), xytext=(6, 0), textcoords='offset points',
+                va='center', fontsize=9, color='#333333')
+
+
+def save_plots(rows, folder):
+    '''
+    зберігає графіки у folder:
+      time_density_<d>n.png  — усі алгоритми на одній щільності
+      <алгоритм>_densities.png — один алгоритм на різних щільностях
+    '''
+    os.makedirs(folder, exist_ok=True)
+    saved = []
+
+    for d in sorted({r['density'] for r in rows}):
+        fig, ax = plt.subplots(figsize=(8, 5))
+        for name in ALG_STYLE:
+            points = sorted((r['n'], r['time_s']) for r in rows
+                            if r['algorithm'] == name and r['density'] == d)
+            if not points:
+                continue
+            color, marker, linestyle, label = ALG_STYLE[name]
+            draw_line(ax, [p[0] for p in points], [p[1] for p in points],
+                      color, marker, linestyle, label)
+        setup_axes(ax, f'Час роботи алгоритмів, m = {d}n')
+        ax.legend(frameon=False)
+        path = os.path.join(folder, f'time_density_{d}n.png')
+        fig.savefig(path, dpi=150, bbox_inches='tight')
+        plt.close(fig)
+        saved.append(path)
+
+    for name in ALG_STYLE:
+        alg_rows = [r for r in rows if r['algorithm'] == name]
+        if not alg_rows:
+            continue
+        fig, ax = plt.subplots(figsize=(8, 5))
+        for d in sorted({r['density'] for r in alg_rows}):
+            points = sorted((r['n'], r['time_s']) for r in alg_rows if r['density'] == d)
+            draw_line(ax, [p[0] for p in points], [p[1] for p in points],
+                      DENSITY_COLORS.get(d, '#257de0'), DENSITY_MARKERS.get(d, 'o'), '-', f'm = {d}n')
+        setup_axes(ax, f'{ALG_STYLE[name][3]}: вплив щільності')
+        ax.legend(frameon=False)
+        path = os.path.join(folder, f'{name}_densities.png')
+        fig.savefig(path, dpi=150, bbox_inches='tight')
+        plt.close(fig)
+        saved.append(path)
+
+    return saved
+
+
 def get_algs() -> dict:
     '''створює словник «назва → функція», щоб викликати алгоритми за назвою без if-ів;
     новий алгоритм додається, лише якщо він уже написаний'''
@@ -126,6 +208,8 @@ def main():
     parser.add_argument('--bf-limit', type=int, default=5000,
                         help='Беллмана-Форда запускати лише при n не більше цього (він O(n*m))')
     parser.add_argument('--csv', type=str, default=None, help='зберегти результати в CSV-файл')
+    parser.add_argument('--plots', type=str, default='plots',
+                        help='папка, куди зберегти графіки PNG (порожній рядок "" — не малювати)')
     args = parser.parse_args()
 
     rows = []
@@ -157,6 +241,10 @@ def main():
             writer.writeheader()
             writer.writerows(rows)
         print(f'Результати збережено у {args.csv}')
+
+    if args.plots and rows:
+        for path in save_plots(rows, args.plots):
+            print(f'Графік збережено: {path}')
 
 
 if __name__ == '__main__':
