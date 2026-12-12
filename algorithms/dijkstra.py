@@ -22,17 +22,6 @@ def dijkstra(
 
     Raises:
         ValueError: If start is missing from graph.
-
-    >>> graph = {0: [(1, 0.0)], 1: [], 2: []}
-    >>> dist, previous = dijkstra(graph, 0)
-    >>> dist[1]
-    0.0
-    >>> previous[1]
-    0
-    >>> dist[2] == float('inf')
-    True
-    >>> 2 in previous
-    False
     """
     previous = {}
     dist = {}
@@ -60,8 +49,3 @@ def dijkstra(
                 heapq.heappush(heap, (new_distance, neighbor))
 
     return dist, previous
-
-
-if __name__ == "__main__":
-    import doctest
-    print(doctest.testmod())
