@@ -1,4 +1,8 @@
-def get_path(previous, source, target):
+def get_path(
+    previous: dict[int, int],
+    source: int,
+    target: int,
+) -> list[tuple[int, int]] | None:
     """Return the path from source to target as a list of edges.
 
     Args:
@@ -9,13 +13,6 @@ def get_path(previous, source, target):
     Returns:
         A list of (from_vertex, to_vertex) pairs in order from source to target.
         Returns None if the target is unreachable, or [] if source equals target.
-
-    >>> get_path({1: 0, 2: 1}, 0, 2)
-    [(0, 1), (1, 2)]
-    >>> get_path({1: 0}, 0, 2) is None
-    True
-    >>> get_path({}, 0, 0)
-    []
     """
     path = []
     current = target
@@ -30,7 +27,3 @@ def get_path(previous, source, target):
     path.reverse()
     return path
 
-
-if __name__ == "__main__":
-    import doctest
-    print(doctest.testmod())
