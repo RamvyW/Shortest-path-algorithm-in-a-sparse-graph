@@ -1,7 +1,9 @@
 from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
 from algorithms.path import get_path
-from benchmark import make_graph
+from algorithms.new_algorithm import new_algorithm
+from converters import load_graph_from_csv
+from generator import generate_random_graph
 import argparse
 import time
 
@@ -42,12 +44,18 @@ def main():
         "--target",
         type=int,
         default=None,
-        help="кінцева вершина, показати лише відстань до неї",
+        help="кінцева вершина, відстань і шлях до неї",
     )
+    command_input.add_argument("--csv", default=None, help="шлях до CSV-файлу з графом")
 
     args = command_input.parse_args()
-    if args.n is not None:
-        graph = make_graph(args.n, args.density, args.seed)
+    if args.csv is not None:
+        graph = load_graph_from_csv(args.csv)
+    elif args.n is not None:
+        seed = args.seed
+        if seed is None:
+            seed = 52
+        graph = generate_random_graph(args.n, args.n * args.density, seed)
     else:
         graph = default_graph
 
@@ -67,19 +75,21 @@ def main():
         times["bellman_ford"] = (time.perf_counter() - t) * 1000
 
         # Duan
-        # results
+        t = time.perf_counter()
+        new_algorithm(graph, args.start)
+        times["new"] = (time.perf_counter() - t) * 1000
+
         for name in times:
             print(f"{name}: {times[name]:.4f} мс")
         return
+
     start_time = time.perf_counter()
     if args.algo == "dijkstra":
         dist, parent = dijkstra(graph, args.start)
     elif args.algo == "bellman_ford":
         dist, parent = ford(graph, args.start)
     else:
-        # Тут має бути новий алгоритм
-        print("Новий алгоритм поки відсутній")
-        return
+        dist, parent = new_algorithm(graph, args.start)
 
     measured = time.perf_counter() - start_time
     ms = measured * 1000
