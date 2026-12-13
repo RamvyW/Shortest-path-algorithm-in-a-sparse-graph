@@ -3,6 +3,7 @@ from algorithms.bellman_ford import ford
 from algorithms.path import get_path
 from algorithms.new_algorithm import new_algorithm
 from benchmark import make_graph
+from converters import load_graph_from_csv
 import argparse
 import time
 
@@ -45,9 +46,12 @@ def main():
         default=None,
         help="кінцева вершина, показати лише відстань до неї",
     )
+    command_input.add_argument("--csv", default=None, help="шлях до CSV-файлу з графом")
 
     args = command_input.parse_args()
-    if args.n is not None:
+    if args.csv is not None:
+        graph = load_graph_from_csv(args.csv)
+    elif args.n is not None:
         graph = make_graph(args.n, args.density, args.seed)
     else:
         graph = default_graph
@@ -83,8 +87,6 @@ def main():
         dist, parent = ford(graph, args.start)
     else:
         dist, parent = new_algorithm(graph, args.start)
-        print("Новий алгоритм поки відсутній")
-        return
 
     measured = time.perf_counter() - start_time
     ms = measured * 1000
