@@ -2,8 +2,8 @@ from algorithms.dijkstra import dijkstra
 from algorithms.bellman_ford import ford
 from algorithms.path import get_path
 from algorithms.new_algorithm import new_algorithm
-from benchmark import make_graph
 from converters import load_graph_from_csv
+from generator import generate_random_graph
 import argparse
 import time
 
@@ -44,7 +44,7 @@ def main():
         "--target",
         type=int,
         default=None,
-        help="кінцева вершина, показати лише відстань до неї",
+        help="кінцева вершина, відстань і шлях до неї",
     )
     command_input.add_argument("--csv", default=None, help="шлях до CSV-файлу з графом")
 
@@ -52,7 +52,10 @@ def main():
     if args.csv is not None:
         graph = load_graph_from_csv(args.csv)
     elif args.n is not None:
-        graph = make_graph(args.n, args.density, args.seed)
+        seed = args.seed
+        if seed is None:
+            seed = 52
+        graph = generate_random_graph(args.n, args.n * args.density, seed)
     else:
         graph = default_graph
 
