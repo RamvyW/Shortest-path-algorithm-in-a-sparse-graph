@@ -9,7 +9,6 @@
 '''
 import argparse
 import csv
-import random
 import statistics
 import os
 import time
@@ -27,40 +26,7 @@ try:
 except ImportError:              # новий алгоритм ще не написаний
     new_algorithm = None
 
-try:
-    from generator import generate_graph
-except ImportError:              # generator.py ще порожній, беремо запасний генератор нижче
-    generate_graph = None
-
-
-def fallback_generate_graph(n: int, density: int = 5, seed=None,
-                            max_w: float = 100.0) -> dict[int, list[tuple[int, float]]]:
-    '''
-    Запасний генератор, поки generator.py порожній.
-    Орієнтований граф, n вершин, m = density * n ребер, ваги дійсні з [0, max_w).
-    Прихований ланцюжок від вершини 0 гарантує, що з 0 досяжні всі вершини.
-    Тимчасовий: потрібен лише для тестів, видалити, коли Лада допише generator.py.
-    '''
-    rnd = random.Random(seed)
-    m = min(density * n, n * (n - 1))
-    graph = {v: [] for v in range(n)}
-    used = set()
-
-    order = list(range(1, n))
-    rnd.shuffle(order)
-    prev = 0
-    for v in order:
-        graph[prev].append((v, rnd.uniform(0, max_w)))
-        used.add((prev, v))
-        prev = v
-
-    while len(used) < m:
-        u = rnd.randrange(n)
-        v = rnd.randrange(n)
-        if u != v and (u, v) not in used:
-            graph[u].append((v, rnd.uniform(0, max_w)))
-            used.add((u, v))
-    return graph
+from generator import generate_random_graph
 
 
 def dist(result):
@@ -85,10 +51,8 @@ def measure(func, graf, start, n):
 
 
 def make_graph(n: int, density: int, seed=None):
-    '''бере генератор Лади, якщо він уже є, інакше запасний'''
-    if generate_graph is not None:
-        return generate_graph(n, density, seed)
-    return fallback_generate_graph(n, density, seed)
+    '''граф з генератора Лади: n вершин, density * n випадкових ребер + ланцюжок від 0'''
+    return generate_random_graph(n, density * n, seed)
 
 
 # у кожного алгоритму свій колір, маркер і стиль лінії на всіх графіках;
